@@ -2051,6 +2051,7 @@ export async function loadWorldInfo(name) {
 
     if (response.ok) {
         const data = await response.json();
+        migrateWorldInfoData(data);
         worldInfoCache.set(name, data);
         return data;
     }
@@ -2132,6 +2133,22 @@ function addMissingWorldInfoFields(data) {
         }
     });
 
+    return data;
+}
+
+/**
+ * Migrates world info data by adding missing fields to all entries.
+ * Called on load of any world info data from the server, before caching.
+ * Ensures entries always have all required fields for both display and processing.
+ * @param {object} data World info data object with entries
+ * @returns {object} Data with backfilled entry fields
+ */
+function migrateWorldInfoData(data) {
+    if (!data || !data.entries) {
+        return data;
+    }
+    const entries = Object.values(data.entries);
+    addMissingWorldInfoFields(entries);
     return data;
 }
 
@@ -4524,7 +4541,6 @@ export async function getSortedEntries() {
         console.debug(`[WI] Found ${entries.length} world lore entries. Sorted by strategy`, Object.entries(world_info_insertion_strategy).find((x) => x[1] === world_info_character_strategy));
 
         // Need to deep clone the entries to avoid modifying the cached data
-        addMissingWorldInfoFields(entries);
         return structuredClone(entries);
     } catch (e) {
         console.error(e);
